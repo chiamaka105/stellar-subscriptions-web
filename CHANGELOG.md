@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- replace the broken funding route with network-aware guidance. (#386)
+
+### Fixed
+
 - use wallet connecting state on the merchant dashboard. (#385)
 
 ## [0.1.0] - 2024-01-01

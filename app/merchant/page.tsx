@@ -11,6 +11,7 @@ import { useMerchantPlans } from '@/hooks/usePlans';
 import { useToken } from '@/hooks/useToken';
 import { useMerchantStats } from '@/hooks/useMerchantStats';
 import { getTokenBalance } from '@/lib/contracts';
+import { getFriendbotUrl } from '@/lib/stellar-account';
 import { MerchantChargedToday } from '@/components/merchant/ChargedToday';
 
 const SHARE_FLAG_KEY = 'merchant:hasSharedPlanLink';
@@ -24,7 +25,7 @@ type ChecklistItem = {
 };
 
 export default function MerchantDashboardPage() {
-  const { address, connect, connecting } = useWallet();
+  const { address, connect, connecting, network } = useWallet();
   const { plans, isLoading: plansLoading, error: plansError } = useMerchantPlans(address);
   const { token } = useToken();
   const {
@@ -123,11 +124,11 @@ export default function MerchantDashboardPage() {
       {
         key: 'fund',
         title: 'Fund your account',
-        description: 'Add the native token to your wallet so you can create a plan.',
+        description: network === 'testnet' ? 'Request test XLM from Friendbot to fund your account.' : 'Fund this address with XLM from your wallet or exchange, allowing for the account reserve and network fees.',
         done: isFunded,
         action:
-          address && !isFunded
-            ? { label: balanceLoading ? 'Checking balance…' : 'Fund account', href: '/merchant/fund' }
+          address && !isFunded && network === 'testnet'
+            ? { label: balanceLoading ? 'Checking balance…' : 'Fund account', href: getFriendbotUrl(address) }
             : undefined,
       },
       {
@@ -148,7 +149,7 @@ export default function MerchantDashboardPage() {
             : undefined,
       },
     ];
-  }, [address, connecting, connect, isFunded, balanceLoading, hasPlans, hasShared]);
+  }, [address, network, connecting, connect, isFunded, balanceLoading, hasPlans, hasShared]);
 
   const showChecklist = !hasPlans;
 
