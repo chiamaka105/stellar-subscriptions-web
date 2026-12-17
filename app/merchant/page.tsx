@@ -24,7 +24,7 @@ type ChecklistItem = {
 };
 
 export default function MerchantDashboardPage() {
-  const { address, connect, isConnecting } = useWallet();
+  const { address, connect, connecting } = useWallet();
   const { plans, isLoading: plansLoading, error: plansError } = useMerchantPlans(address);
   const { token } = useToken();
   const {
@@ -118,7 +118,7 @@ export default function MerchantDashboardPage() {
         done: Boolean(address),
         action: address
           ? undefined
-          : { label: isConnecting ? 'Connecting…' : 'Connect wallet', onClick: connect },
+          : { label: connecting ? 'Connecting…' : 'Connect wallet', onClick: connect },
       },
       {
         key: 'fund',
@@ -148,7 +148,7 @@ export default function MerchantDashboardPage() {
             : undefined,
       },
     ];
-  }, [address, isConnecting, connect, isFunded, balanceLoading, hasPlans, hasShared]);
+  }, [address, connecting, connect, isFunded, balanceLoading, hasPlans, hasShared]);
 
   const showChecklist = !hasPlans;
 
@@ -268,7 +268,7 @@ export default function MerchantDashboardPage() {
                         <button
                           type="button"
                           onClick={item.action.onClick}
-                          disabled={item.key === 'connect' && isConnecting}
+                          disabled={item.key === 'connect' && connecting}
                           className="text-sm font-medium text-blue-600 hover:text-blue-700 disabled:opacity-50"
                         >
                           {item.action.label}
