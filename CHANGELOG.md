@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- copy actual plan links before recording share success. (#387)
+
+### Fixed
+
 - replace the broken funding route with network-aware guidance. (#386)
 
 ### Fixed

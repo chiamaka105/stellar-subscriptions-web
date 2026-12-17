@@ -38,15 +38,18 @@ export default function MerchantDashboardPage() {
   const [balance, setBalance] = useState<bigint | null>(null);
   const [balanceLoading, setBalanceLoading] = useState(false);
   const [hasShared, setHasShared] = useState(false);
+  const [origin, setOrigin] = useState('');
+  const shareFlagKey = `${SHARE_FLAG_KEY}:${network}:${address ?? "disconnected"}`;
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
+    setOrigin(window.location.origin);
     try {
-      setHasShared(window.localStorage.getItem(SHARE_FLAG_KEY) === 'true');
+      setHasShared(window.localStorage.getItem(shareFlagKey) === 'true');
     } catch {
       setHasShared(false);
     }
-  }, []);
+  }, [shareFlagKey]);
 
   useEffect(() => {
     let cancelled = false;
@@ -104,7 +107,7 @@ export default function MerchantDashboardPage() {
   const markShared = () => {
     setHasShared(true);
     try {
-      window.localStorage.setItem(SHARE_FLAG_KEY, 'true');
+      window.localStorage.setItem(shareFlagKey, 'true');
     } catch {
       // ignore storage failures
     }
@@ -258,7 +261,9 @@ export default function MerchantDashboardPage() {
                   </div>
                   {!item.done && item.action && (
                     <div className="flex-none">
-                      {item.action.href ? (
+                      {item.key === 'share' && plans[0] && origin ? (
+                        <CopyButton value={`${origin}/plans/${plans[0].id}`} label="Copy plan link" onCopied={markShared} />
+                      ) : item.action.href ? (
                         <Link
                           href={item.action.href}
                           className="text-sm font-medium text-blue-600 hover:text-blue-700"
@@ -329,13 +334,7 @@ export default function MerchantDashboardPage() {
                     >
                       View public page
                     </Link>
-                    <button
-                      type="button"
-                      onClick={markShared}
-                      className="text-sm font-medium text-gray-600 hover:text-gray-900"
-                    >
-                      Copy link
-                    </button>
+                    <CopyButton value={`${origin}/plans/${plan.id}`} label="Copy plan link" onCopied={markShared} />
                   </div>
                 </li>
               ))}
