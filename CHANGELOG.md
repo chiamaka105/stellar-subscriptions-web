@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- collect and validate a nonempty UTF-8 plan name. (#388)
+
+### Fixed
+
 - copy actual plan links before recording share success. (#387)
 
 ### Fixed
