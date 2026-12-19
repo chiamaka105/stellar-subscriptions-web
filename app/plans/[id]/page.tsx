@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePlan } from "@/hooks/usePlans";
 import { useToken } from "@/hooks/useToken";
 import { NotDeployedError } from "@/lib/contracts";
-import { approxDuration, describeInterval, formatLedgers, maxCharges, pluralize } from "@/lib/format";
+import { approxDuration, describeInterval, formatLedgers, maxCharges, pluralize, sanitizePlanName } from "@/lib/format";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { Spinner } from "@/components/ui/Spinner";
 import { TokenAmount } from "@/components/ui/TokenAmount";
@@ -12,10 +12,6 @@ import { PlanBadge } from "@/components/plan/PlanBadge";
 import { SubscribeForm } from "@/components/subscribe/SubscribeForm";
 import { useWallet } from "@/hooks/useWallet";
 import { explorerAccountUrl, explorerContractUrl } from "@/lib/stellar";
-
-export function sanitizePlanName(name: string): string {
-  return name.replace(/[<>]/g, "");
-}
 
 export default function PlanDetailPage({ params }: { params: { id: string } }) {
   const id = /^\d+$/.test(params.id) ? Number(params.id) : null;
