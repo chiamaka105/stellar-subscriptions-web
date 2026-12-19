@@ -21,7 +21,7 @@ const BASE_TITLE = "My Subscriptions";
 
 export type SortKey = "default" | "amount" | "next-charge";
 
-const VALID_STATUSES = ["all", "active", "paused", "cancelled", "exhausted"] as const;
+const VALID_STATUSES = ["all", "active", "paused", "cancelled", "exhausted", "merchant-ended"] as const;
 type StatusFilter = (typeof VALID_STATUSES)[number];
 
 const SORT_OPTIONS: { value: SortKey; label: string }[] = [
@@ -36,6 +36,7 @@ const STATUS_OPTIONS: { value: StatusFilter; label: string }[] = [
   { value: "paused", label: "Paused" },
   { value: "cancelled", label: "Cancelled" },
   { value: "exhausted", label: "Exhausted" },
+  { value: "merchant-ended", label: "Merchant ended" },
 ];
 
 const STATUS_PARAM_TO_ENUM: Record<Exclude<StatusFilter, "all">, SubStatus> = {
@@ -43,6 +44,7 @@ const STATUS_PARAM_TO_ENUM: Record<Exclude<StatusFilter, "all">, SubStatus> = {
   paused: SubStatus.Paused,
   cancelled: SubStatus.Cancelled,
   exhausted: SubStatus.Exhausted,
+  "merchant-ended": SubStatus.MerchantEnded,
 };
 
 /** Browser-tab title: the active count once loaded, the bare title otherwise. */
