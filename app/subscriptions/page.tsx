@@ -71,9 +71,21 @@ function applyFilter(subs: Subscription[], status: StatusFilter): Subscription[]
   return subs.filter((s) => s.status === target);
 }
 
+/**
+ * Amounts are raw token base units, so they are only comparable within a token.
+ * Sorting by amount therefore groups subscriptions by token contract (ordered
+ * by contract id) and orders each group by amount descending, comparing the
+ * bigints directly. Ties fall back to subscription id for a stable order.
+ */
 function applySort(subs: Subscription[], sort: SortKey): Subscription[] {
   if (sort === "amount") {
-    return [...subs].sort((a, b) => Number(b.amountPerPeriod - a.amountPerPeriod));
+    return [...subs].sort((a, b) => {
+      if (a.token !== b.token) return a.token < b.token ? -1 : 1;
+      if (a.amountPerPeriod !== b.amountPerPeriod) {
+        return a.amountPerPeriod > b.amountPerPeriod ? -1 : 1;
+      }
+      return a.id - b.id;
+    });
   }
   if (sort === "next-charge") {
     return [...subs].sort((a, b) => a.nextChargeLedger - b.nextChargeLedger);
