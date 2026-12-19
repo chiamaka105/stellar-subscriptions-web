@@ -300,9 +300,7 @@ function Subscriptions({ address }: { address: string }) {
         <ul className="grid gap-4 lg:grid-cols-2">
           {ordered.map((sub) => (
             <li key={sub.id}>
-              <Link href={`/subscriptions/${sub.id}`} className="block">
-                <SubscriptionCard sub={sub} onChanged={subs.reload} />
-              </Link>
+              <SubscriptionCard sub={sub} />
             </li>
           ))}
         </ul>
