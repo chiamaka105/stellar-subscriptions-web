@@ -190,7 +190,14 @@ function Subscriptions({ address }: { address: string }) {
   const healthInput = subs.data.map((s) => ({
     id: String(s.id),
     amount: Number(s.amountPerPeriod),
-    status: s.status === SubStatus.Active ? "active" : s.status === SubStatus.Paused ? "paused" : "cancelled",
+    status:
+      s.status === SubStatus.Active
+        ? "active"
+        : s.status === SubStatus.Paused
+          ? "paused"
+          : s.status === SubStatus.Exhausted
+            ? "exhausted"
+            : "cancelled",
   }));
   const health = scoreHealth(healthInput, subs.balances ?? [], subs.allowances ?? []);
 
@@ -221,8 +228,6 @@ function Subscriptions({ address }: { address: string }) {
           <ul className="space-y-1 text-sm">
             {pauseAllResults.map(({ sub, ok, error }) => (
               <li key={sub.id} className={ok ? "text-emerald-600 dark:text-emerald-400" : "text-red-600 dark:text-red-400"}>
-                Subscription #{String(sub.id)}: {ok ? "paused" : `failed${error ? ` — ${error}` : ""}`}
-              </li>
-            
+                Subscripti
 
-/* … truncated 4045 chars — edit only what you need near the top … */
+/* … truncated 182 chars — edit only what you need near the top … */
