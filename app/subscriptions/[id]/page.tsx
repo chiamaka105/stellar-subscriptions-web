@@ -9,6 +9,7 @@ import { AddressLink } from "@/components/ui/AddressLink";
 import { CopyButton } from "@/components/ui/CopyButton";
 import { TokenAmount } from "@/components/ui/TokenAmount";
 import { ErrorState } from "@/components/ui/ErrorState";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { LoadingBlock } from "@/components/ui/Spinner";
 import { CapProgress } from "@/components/subscription/CapProgress";
 import { NextChargeCountdown } from "@/components/subscription/NextChargeCountdown";
@@ -19,8 +20,25 @@ import { ChargeHistory } from "@/components/subscription/ChargeHistory";
 
 export default function SubscriptionDetailPage() {
   const params = useParams();
-  const id = params.id ? parseInt(params.id as string) : null;
+  const rawId = typeof params.id === "string" ? params.id : "";
+  const id = /^\d+$/.test(rawId) ? Number(rawId) : null;
   const sub = useSubscription(id);
+
+  if (id === null) {
+    return (
+      <div className="space-y-6">
+        <EmptyState
+          title="Subscription not found"
+          description={`"${rawId}" isn't a valid subscription id.`}
+          action={
+            <Link href="/subscriptions" className="btn-secondary">
+              Back to subscriptions
+            </Link>
+          }
+        />
+      </div>
+    );
+  }
 
   if (sub.error) {
     return (

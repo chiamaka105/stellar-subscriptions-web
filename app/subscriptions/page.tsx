@@ -212,13 +212,7 @@ function Subscriptions({ address }: { address: string }) {
 
   const filtered = applyFilter(subs.data, statusFilter);
   const ordered = applySort(filtered, sortKey);
-  // scoreHealth uses its own Subscription shape (status as string); map across.
-  const healthInput = subs.data.map((s) => ({
-    id: String(s.id),
-    amount: Number(s.amountPerPeriod),
-    status: s.status === SubStatus.Active ? "active" : s.status === SubStatus.Paused ? "paused" : "cancelled",
-  }));
-  const health = scoreHealth(healthInput, subs.balances ?? [], subs.allowances ?? []);
+  const health = scoreHealth(subs.data, subs.balances ?? [], subs.allowances ?? []);
 
   return (
     <div className="space-y-6">
