@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useSubscriptions } from "@/hooks/useSubscriptions";
@@ -14,6 +14,7 @@ import { AllowanceBanner } from "@/components/subscription/AllowanceBanner";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { LoadingBlock } from "@/components/ui/Spinner";
+import { Modal } from "@/components/ui/Modal";
 import { RequireWallet } from "@/components/wallet/RequireWallet";
 import { SubStatus, type Subscription } from "@/types";
 
@@ -106,6 +107,8 @@ function Subscriptions({ address }: { address: string }) {
   const [pauseAllOpen, setPauseAllOpen] = useState(false);
   const [pauseAllRunning, setPauseAllRunning] = useState(false);
   const [pauseAllResults, setPauseAllResults] = useState<PauseAllResult[] | null>(null);
+  const [pauseAllProgress, setPauseAllProgress] = useState(0);
+  const pauseAllStopRef = useRef(false);
 
   const statusFilter = parseStatusParam(searchParams.get("status"));
   const sortKey = parseSortParam(searchParams.get("sort"));
@@ -129,9 +132,12 @@ function Subscriptions({ address }: { address: string }) {
   );
 
   async function runPauseAll() {
+    pauseAllStopRef.current = false;
+    setPauseAllProgress(0);
     setPauseAllRunning(true);
     const results: PauseAllResult[] = [];
     for (const sub of activeSubs) {
+      if (pauseAllStopRef.current) break;
       try {
         const result = await tx.run((ctx) => pauseSubscription(ctx, sub.id));
         if (result) {
@@ -142,6 +148,7 @@ function Subscriptions({ address }: { address: string }) {
       } catch (err) {
         results.push({ sub, ok: false, error: err instanceof Error ? err.message : String(err) });
       }
+      setPauseAllProgress(results.length);
     }
     setPauseAllResults(results);
     setPauseAllRunning(false);
@@ -234,9 +241,14 @@ function Subscriptions({ address }: { address: string }) {
       )}
 
       {pauseAllOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true">
+        <Modal
+          labelledBy="pause-all-title"
+          escapeEnabled={!pauseAllRunning}
+          onClose={() => setPauseAllOpen(false)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+        >
           <div className="w-full max-w-md space-y-4 rounded-lg border border-border bg-surface p-6">
-            <h2 className="text-lg font-semibold text-fg">Pause all subscriptions?</h2>
+            <h2 id="pause-all-title" className="text-lg font-semibold text-fg">Pause all subscriptions?</h2>
             <p className="text-sm text-muted">The following subscriptions will be paused:</p>
             <ul className="max-h-48 space-y-1 overflow-y-auto text-sm text-fg">
               {activeSubs.map((sub) => (
@@ -244,8 +256,29 @@ function Subscriptions({ address }: { address: string }) {
               ))}
             </ul>
             <div className="flex justify-end gap-2">
+              {pauseAllRunning ? (
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  onClick={() => {
+                    pauseAllStopRef.current = true;
+                  }}
+                >
+                  Stop after current
+                </button>
+              ) : (
+                <button type="button" className="btn-secondary" onClick={() => setPauseAllOpen(false)}>
+                  Cancel
+                </button>
+              )}
               <button
                 type="button"
+                className="btn-primary"
+                onClick={runPauseAll}
+                disabled={pauseAllRunning}
+                aria-live="polite"
+              >
+                {pauseAllRunning ? `Pausing ${pauseAllProgress} of ${activeSubs.length}` : "Pause all"}
                 className="btn-secondary"
                 onClick={() => setPauseAllOpen(false)}
                 disabled={pauseAllRunning || tx.pending}
@@ -257,7 +290,7 @@ function Subscriptions({ address }: { address: string }) {
               </button>
             </div>
           </div>
-        </div>
+        </Modal>
       )}
 
       <div className="flex flex-wrap items-center gap-4">

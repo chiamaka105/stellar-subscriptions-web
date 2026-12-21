@@ -6,6 +6,7 @@ import { useTx } from '@/hooks/useTx';
 import { useWallet } from '@/hooks/useWallet';
 import { charge } from '@/lib/contracts';
 import { dueSubscriptions } from '@/lib/subscription';
+import { Modal } from '@/components/ui/Modal';
 import type { Subscription } from '@/types';
 
 type ChargeResult =
@@ -123,7 +124,11 @@ export function ChargeAllButton({ subscriptions, onCharged }: ChargeAllButtonPro
       </button>
 
       {state.phase === 'confirming' && (
-        <div role="dialog" aria-modal="true" aria-labelledby="charge-all-title" className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+        <Modal
+          labelledBy="charge-all-title"
+          onClose={handleCancel}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+        >
           <div className="w-full max-w-md rounded-lg bg-surface p-6 shadow-xl">
             <h2 id="charge-all-title" className="font-semibold text-fg">Charge {due.length} subscription{due.length === 1 ? '' : 's'}?</h2>
             <p className="mt-2 text-sm text-muted">You will sign one wallet transaction per subscription. The contract refuses any charge that is early, off-schedule, or above the cap.</p>
@@ -132,11 +137,15 @@ export function ChargeAllButton({ subscriptions, onCharged }: ChargeAllButtonPro
               <button type="button" onClick={handleConfirm} className="btn-primary">Confirm &amp; charge</button>
             </div>
           </div>
-        </div>
+        </Modal>
       )}
 
       {state.phase === 'done' && (
-        <div role="dialog" aria-modal="true" aria-labelledby="charge-all-summary" className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+        <Modal
+          labelledBy="charge-all-summary"
+          onClose={handleClose}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+        >
           <div className="w-full max-w-md rounded-lg bg-surface p-6 shadow-xl">
             <h2 id="charge-all-summary" className="font-semibold text-fg">Run complete — {chargedCount}/{state.results.length} charged</h2>
             <ul className="mt-4 max-h-64 space-y-1 overflow-y-auto text-sm">
@@ -154,7 +163,7 @@ export function ChargeAllButton({ subscriptions, onCharged }: ChargeAllButtonPro
               <button type="button" onClick={handleClose} className="btn-primary">Close</button>
             </div>
           </div>
-        </div>
+        </Modal>
       )}
     </>
   );
