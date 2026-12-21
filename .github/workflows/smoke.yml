@@ -32,10 +32,8 @@ jobs:
         run: node --input-type=module scripts/smoke-testnet.mjs
         env:
           STELLAR_NETWORK: testnet
-```
 
-File: scripts/smoke-testnet.mjs
-```javascript
+          File: scripts/smoke-testnet.mjs
 // Nightly Testnet smoke test.
 // Calls the actual deployed Testnet contracts via readContract to catch
 // Soroban RPC regressions before users do. Exits non-zero on any error so

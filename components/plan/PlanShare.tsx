@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import QRCode from 'qrcode';
 import CopyButton from '@/components/ui/CopyButton';
 
 export interface PlanShareProps {
@@ -44,19 +43,24 @@ export default function PlanShare({ planId, planName, onCopied }: PlanShareProps
     let cancelled = false;
     setQrError(null);
 
-    QRCode.toCanvas(canvas, planUrl, {
-      errorCorrectionLevel: 'M',
-      margin: 2,
-      width: 192,
-      color: {
-        dark: '#111827',
-        light: '#ffffff',
-      },
-    }).catch(() => {
-      if (!cancelled) {
-        setQrError('Unable to generate the QR code.');
-      }
-    });
+    // Load the QR code library lazily so it stays out of the initial bundle.
+    import('qrcode')
+      .then(({ default: QRCode }) =>
+        QRCode.toCanvas(canvas, planUrl, {
+          errorCorrectionLevel: 'M',
+          margin: 2,
+          width: 192,
+          color: {
+            dark: '#111827',
+            light: '#ffffff',
+          },
+        }),
+      )
+      .catch(() => {
+        if (!cancelled) {
+          setQrError('Unable to generate the QR code.');
+        }
+      });
 
     return () => {
       cancelled = true;
