@@ -83,3 +83,18 @@ Please do not report security vulnerabilities through public GitHub issues. See 
 ## Documentation
 
 - [Contract error codes](docs/contract-errors.md) — reference mapping every error code to its user-facing message and when it occurs
+
+
+## Required checks before merge
+
+The `fast-gate` job in `.github/workflows/ci.yml` runs first and independently
+of the test jobs. Keep these checks green before merging:
+
+- `npm ci` — validates `package.json`/`package-lock.json` and installs exactly
+  the locked dependency tree.
+- `actionlint` — validates every workflow file.
+- `scripts/validate-json.mjs` — parses every JSON file.
+- `scripts/check-source-fences.mjs` — rejects Markdown fences accidentally left
+  inside source files.
+
+The regular `format`, `checks`, `test` and `e2e` jobs remain required as well.

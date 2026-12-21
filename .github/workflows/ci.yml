@@ -6,6 +6,27 @@ on:
     branches: [main]
 
 jobs:
+  # Reports first and independently of the test jobs (#478). It fails fast on
+  # malformed package manifests, workflow YAML, JSON files and source files
+  # containing stray Markdown fences.
+  fast-gate:
+    name: Fast syntax gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - name: Validate package.json and install dependencies
+        run: npm ci
+      - name: Lint workflow YAML
+        uses: raven-actions/actionlint@v1
+      - name: Parse every JSON file
+        run: node scripts/validate-json.mjs
+      - name: Reject Markdown fences in source files
+        run: node scripts/check-source-fences.mjs
   format:
     runs-on: ubuntu-latest
     steps:
