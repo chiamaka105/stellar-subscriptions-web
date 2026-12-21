@@ -1,12 +1,12 @@
 'use client';
 
 import { useCallback, useMemo, useState } from 'react';
-import { useMerchantSubscriptions } from '@/hooks/useSubscriptions';
 import { useLedger } from '@/hooks/useLedger';
 import { useTx } from '@/hooks/useTx';
 import { useWallet } from '@/hooks/useWallet';
 import { charge } from '@/lib/contracts';
 import { dueSubscriptions } from '@/lib/subscription';
+import { Modal } from '@/components/ui/Modal';
 import type { Subscription } from '@/types';
 
 type ChargeResult =
@@ -38,17 +38,21 @@ function isUserDeclined(error: unknown): boolean {
   );
 }
 
-export function ChargeAllButton() {
+export interface ChargeAllButtonProps {
+  subscriptions: Subscription[];
+  onCharged?: () => void;
+}
+
+export function ChargeAllButton({ subscriptions, onCharged }: ChargeAllButtonProps) {
   const { network } = useWallet();
   const { sequence } = useLedger(network);
-  const { data: subscriptions } = useMerchantSubscriptions(null);
   const { run } = useTx();
 
   const [state, setState] = useState<RunState>({ phase: 'idle' });
 
   const due = useMemo<Subscription[]>(() => {
     if (!subscriptions || sequence === null) return [];
-    return dueSubscriptions(subscriptions as Subscription[], sequence, () => true);
+    return dueSubscriptions(subscriptions, sequence, () => true);
   }, [subscriptions, sequence]);
 
   const disabled = state.phase === 'running' || due.length === 0;
@@ -73,7 +77,11 @@ export function ChargeAllButton() {
       setState({ phase: 'running', current: i + 1, total });
       try {
         const result = await run((ctx) => charge(ctx, sub.id));
-        results.push({ id: sub.id, status: 'charged', txHash: (result as { hash?: string })?.hash });
+        if (result === null) {
+          results.push({ id: sub.id, status: 'skipped', reason: 'Charge failed' });
+        } else {
+          results.push({ id: sub.id, status: 'charged', txHash: (result as { hash?: string })?.hash });
+        }
       } catch (error) {
         if (isUserDeclined(error)) {
           results.push({ id: sub.id, status: 'skipped', reason: 'Signature declined' });
@@ -81,15 +89,21 @@ export function ChargeAllButton() {
             results.push({ id: due[j].id, status: 'skipped', reason: 'Not attempted' });
           }
           setState({ phase: 'done', results });
+          onCharged?.();
           return;
         }
         results.push({ id: sub.id, status: 'skipped', reason: error instanceof Error ? error.message : 'Charge failed' });
       }
     }
     setState({ phase: 'done', results });
-  }, [due, run]);
+    onCharged?.();
+  }, [due, run, onCharged]);
 
   const handleClose = useCallback(() => setState({ phase: 'idle' }), []);
+
+  const handleRetrySkipped = useCallback(() => {
+    setState({ phase: 'confirming' });
+  }, []);
 
   const chargedCount = state.phase === 'done' ? state.results.filter((r) => r.status === 'charged').length : 0;
 
@@ -110,7 +124,11 @@ export function ChargeAllButton() {
       </button>
 
       {state.phase === 'confirming' && (
-        <div role="dialog" aria-modal="true" aria-labelledby="charge-all-title" className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+        <Modal
+          labelledBy="charge-all-title"
+          onClose={handleCancel}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+        >
           <div className="w-full max-w-md rounded-lg bg-surface p-6 shadow-xl">
             <h2 id="charge-all-title" className="font-semibold text-fg">Charge {due.length} subscription{due.length === 1 ? '' : 's'}?</h2>
             <p className="mt-2 text-sm text-muted">You will sign one wallet transaction per subscription. The contract refuses any charge that is early, off-schedule, or above the cap.</p>
@@ -119,11 +137,15 @@ export function ChargeAllButton() {
               <button type="button" onClick={handleConfirm} className="btn-primary">Confirm &amp; charge</button>
             </div>
           </div>
-        </div>
+        </Modal>
       )}
 
       {state.phase === 'done' && (
-        <div role="dialog" aria-modal="true" aria-labelledby="charge-all-summary" className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+        <Modal
+          labelledBy="charge-all-summary"
+          onClose={handleClose}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+        >
           <div className="w-full max-w-md rounded-lg bg-surface p-6 shadow-xl">
             <h2 id="charge-all-summary" className="font-semibold text-fg">Run complete — {chargedCount}/{state.results.length} charged</h2>
             <ul className="mt-4 max-h-64 space-y-1 overflow-y-auto text-sm">
@@ -134,11 +156,14 @@ export function ChargeAllButton() {
                 </li>
               ))}
             </ul>
-            <div className="mt-6 flex justify-end">
+            <div className="mt-6 flex justify-end gap-2">
+              {chargedCount < state.results.length && (
+                <button type="button" onClick={handleRetrySkipped} className="btn-secondary">Retry skipped</button>
+              )}
               <button type="button" onClick={handleClose} className="btn-primary">Close</button>
             </div>
           </div>
-        </div>
+        </Modal>
       )}
     </>
   );
