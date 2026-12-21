@@ -9,6 +9,7 @@ export enum SubStatus {
   Paused = 1,
   Cancelled = 2,
   Exhausted = 3,
+  MerchantEnded = 4,
 }
 
 /** A subscriber's bounded, revocable authorization, as stored on-chain. */
