@@ -1,5 +1,6 @@
 "use client";
 
+import { Suspense, useEffect, useState } from "react";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -105,7 +106,9 @@ export default function MySubscriptionsPage() {
         </p>
       </header>
 
-      <RequireWallet purpose="see your subscriptions">{(address) => <Subscriptions address={address} />}</RequireWallet>
+      <Suspense fallback={<LoadingBlock label="Loading your subscriptions" />}>
+        <RequireWallet purpose="see your subscriptions">{(address) => <Subscriptions address={address} />}</RequireWallet>
+      </Suspense>
     </div>
   );
 }
@@ -212,6 +215,20 @@ function Subscriptions({ address }: { address: string }) {
 
   const filtered = applyFilter(subs.data, statusFilter);
   const ordered = applySort(filtered, sortKey);
+  // scoreHealth uses its own Subscription shape (status as string); map across.
+  const healthInput = subs.data.map((s) => ({
+    id: String(s.id),
+    amount: Number(s.amountPerPeriod),
+    status:
+      s.status === SubStatus.Active
+        ? "active"
+        : s.status === SubStatus.Paused
+          ? "paused"
+          : s.status === SubStatus.Exhausted
+            ? "exhausted"
+            : "cancelled",
+  }));
+  const health = scoreHealth(healthInput, subs.balances ?? [], subs.allowances ?? []);
   const health = scoreHealth(subs.data, subs.balances ?? [], subs.allowances ?? []);
 
   return (
@@ -241,6 +258,9 @@ function Subscriptions({ address }: { address: string }) {
           <ul className="space-y-1 text-sm">
             {pauseAllResults.map(({ sub, ok, error }) => (
               <li key={sub.id} className={ok ? "text-emerald-600 dark:text-emerald-400" : "text-red-600 dark:text-red-400"}>
+                Subscripti
+
+/* … truncated 182 chars — edit only what you need near the top … */
                 Subscription #{String(sub.id)}: {ok ? "paused" : `failed${error ? ` — ${error}` : ""}`}
               </li>
             ))}
