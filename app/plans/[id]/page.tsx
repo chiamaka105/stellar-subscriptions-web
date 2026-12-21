@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { usePlan } from "@/hooks/usePlans";
 import { useToken } from "@/hooks/useToken";
 import { NotDeployedError } from "@/lib/contracts";
@@ -12,6 +13,11 @@ import { PlanBadge } from "@/components/plan/PlanBadge";
 import { SubscribeForm } from "@/components/subscribe/SubscribeForm";
 import { useWallet } from "@/hooks/useWallet";
 import { explorerAccountUrl, explorerContractUrl } from "@/lib/stellar";
+
+const PlanShare = dynamic(() => import("@/components/plan/PlanShare"), {
+  ssr: false,
+  loading: () => <div className="h-48" aria-hidden="true" />,
+});
 
 export function sanitizePlanName(name: string): string {
   return name.replace(/[<>]/g, "");
@@ -105,6 +111,10 @@ export default function PlanDetailPage({ params }: { params: { id: string } }) {
           ) : (
             <div className="flex justify-center p-10"><Spinner /></div>
           )}
+          <div className="card space-y-3 p-5">
+            <h2 className="text-lg font-semibold text-fg">Share this plan</h2>
+            <PlanShare planId={String(p.id)} planName={sanitizePlanName(p.name)} />
+          </div>
         </aside>
       </div>
     </div>
