@@ -48,3 +48,4 @@ jobs:
           name: bundle-report
           path: .next/analyze
           if-no-files-found: ignore
+          if-no-files-found: ignore

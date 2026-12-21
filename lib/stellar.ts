@@ -19,6 +19,9 @@ import {
   xdr,
 } from "@stellar/stellar-sdk";
 import type { Network, TxPhase, TxResult } from "@/types";
+import { ContractError } from "@/lib/errors";
+
+export { ContractError };
 
 interface NetworkConfig {
   label: string;
@@ -291,6 +294,10 @@ export async function invokeContract(
   const signed = TransactionBuilder.fromXDR(await ctx.sign(prepared.toXDR()), passphrase);
 
   ctx.onPhase?.("submitting");
+  const sent = await server.sendTransaction(signed);
+  if (sent.status 
+
+/* … truncated 3465 chars — edit only what you need near the top … */
   const sent = await withRpc(ctx.network, (server) => server.sendTransaction(signed));
   if (sent.status === "ERROR" || sent.status === "TRY_AGAIN_LATER") {
     throw new ContractError(
