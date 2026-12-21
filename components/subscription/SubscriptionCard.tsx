@@ -1,6 +1,7 @@
 "use client";
 
 import { memo } from "react";
+import Link from "next/link";
 import { useLedger } from "@/hooks/useLedger";
 import { useWallet } from "@/hooks/useWallet";
 import { usePlan } from "@/hooks/usePlans";
@@ -68,12 +69,14 @@ function SubscriptionCard({ sub }: Props) {
       {/* ── Header ──────────────────────────────────────────────────── */}
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h3
-            id={`sub-${sub.id}-heading`}
-            className="font-semibold text-fg"
-            data-testid="sub-heading"
-          >
-            Subscription #{sub.id}
+          <h3 id={`sub-${sub.id}-heading`} className="font-semibold text-fg">
+            <Link
+              href={`/subscriptions/${sub.id}`}
+              className="hover:underline focus-visible:underline"
+              data-testid="sub-heading"
+            >
+              Subscription #{sub.id}
+            </Link>
           </h3>
 
           {sub.planId !== 0 && (

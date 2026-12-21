@@ -13,6 +13,7 @@ import { useMerchantStats } from '@/hooks/useMerchantStats';
 import { getTokenBalance } from '@/lib/contracts';
 import { getFriendbotUrl } from '@/lib/stellar-account';
 import { MerchantChargedToday } from '@/components/merchant/ChargedToday';
+import { MerchantChargedToday, MerchantRevenueChart } from '@/components/merchant/ChargedToday';
 
 const SHARE_FLAG_KEY = 'merchant:hasSharedPlanLink';
 
@@ -224,6 +225,12 @@ export default function MerchantDashboardPage() {
         )}
 
         {address && <MerchantChargedToday merchant={address} />}
+
+        {address && (
+          <div className="mt-8">
+            <MerchantRevenueChart merchant={address} />
+          </div>
+        )}
 
         {showChecklist && (
           <section
