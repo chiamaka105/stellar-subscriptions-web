@@ -9,39 +9,12 @@ import { CopyButton } from '@/components/ui/CopyButton';
 import { useWallet } from '@/hooks/useWallet';
 import { useMerchantPlans } from '@/hooks/usePlans';
 import { useToken } from '@/hooks/useToken';
-import { useMerchantStats, type TokenRevenue } from '@/hooks/useMerchantStats';
-import { getTokenBalance, nativeTokenId } from '@/lib/contracts';
-import { formatAmount } from '@/lib/format';
-import { trendFor } from '@/lib/revenue-trend';
+import { useMerchantStats } from '@/hooks/useMerchantStats';
+import { getTokenBalance } from '@/lib/contracts';
 import { MerchantChargedToday, MerchantRevenueChart } from '@/components/merchant/ChargedToday';
+import { MerchantPlansTable } from '@/components/merchant/MerchantPlansTable';
 
 const SHARE_FLAG_KEY = 'merchant:hasSharedPlanLink';
-
-function RevenueTokenRow({ row }: { row: TokenRevenue }) {
-  const { data: info } = useToken(row.token);
-  const trend = trendFor(row.currentWeek, row.previousWeek);
-  const amountLabel = info ? formatAmount(row.total, info.decimals) : row.total.toString();
-  const symbol = info?.symbol ?? '';
-
-  return (
-    <div className="flex items-center justify-between gap-2">
-      <p className="text-lg font-semibold">
-        {amountLabel} {symbol}
-      </p>
-      <span
-        className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${trend.className}`}
-        aria-label={`Week-over-week revenue trend for ${symbol || row.token}: ${trend.label}`}
-      >
-        {trend.label}
-      </span>
-    </div>
-  );
-}
-
-function PlanTokenSymbol({ token }: { token: string }) {
-  const { data: info } = useToken(token);
-  return <>{info?.symbol ?? ''}</>;
-}
 
 type ChecklistItem = {
   key: string;
@@ -52,8 +25,9 @@ type ChecklistItem = {
 };
 
 export default function MerchantDashboardPage() {
-  const { address, connect, isConnecting, network } = useWallet();
-  const { plans, isLoading: plansLoading, error: plansError } = useMerchantPlans(address);
+  const { address, connect, isConnecting } = useWallet();
+  const { data: plans, loading: plansLoading, error: plansError } = useMerchantPlans(address);
+  const { token } = useToken();
   const {
     dueCount,
     activeCount,
@@ -76,12 +50,12 @@ export default function MerchantDashboardPage() {
 
   useEffect(() => {
     let cancelled = false;
-    if (!address) {
+    if (!address || !token) {
       setBalance(null);
       return;
     }
     setBalanceLoading(true);
-    getTokenBalance(network, nativeTokenId(network), address)
+    getTokenBalance(token, address)
       .then((value) => {
         if (!cancelled) setBalance(value);
       })
@@ -94,10 +68,38 @@ export default function MerchantDashboardPage() {
     return () => {
       cancelled = true;
     };
-  }, [address, network]);
+  }, [address, token]);
 
-  const hasPlans = plans.length > 0;
+  const hasPlans = (plans?.length ?? 0) > 0;
   const isFunded = balance !== null && balance > BigInt(0);
+
+  const trend = useMemo(() => {
+    if (revenueThisMonth === null || revenueThisMonth === undefined) return null;
+    const current = revenueThisMonth.currentWeek;
+    const previous = revenueThisMonth.previousWeek;
+    if (previous === BigInt(0)) {
+      return current > BigInt(0)
+        ? { direction: 'new' as const, label: 'New', className: 'bg-gray-100 text-gray-700' }
+        : { direction: 'flat' as const, label: '→ 0%', className: 'bg-gray-100 text-gray-700' };
+    }
+    const diff = current - previous;
+    const pct = Number((diff * BigInt(10000)) / previous) / 100;
+    if (diff > BigInt(0)) {
+      return {
+        direction: 'up' as const,
+        label: `▲ ${pct.toFixed(0)}%`,
+        className: 'bg-green-100 text-green-700',
+      };
+    }
+    if (diff < BigInt(0)) {
+      return {
+        direction: 'down' as const,
+        label: `▼ ${Math.abs(pct).toFixed(0)}%`,
+        className: 'bg-red-100 text-red-700',
+      };
+    }
+    return { direction: 'flat' as const, label: '→ 0%', className: 'bg-gray-100 text-gray-700' };
+  }, [revenueThisMonth]);
 
   const markShared = () => {
     setHasShared(true);
@@ -152,7 +154,8 @@ export default function MerchantDashboardPage() {
   const showChecklist = !hasPlans;
 
   return (
-    <RequireWallet>
+    <RequireWallet purpose="manage your plans and see your merchant dashboard">
+      {() => (
       <main className="mx-auto w-full max-w-4xl px-4 py-10">
         <header className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
@@ -196,15 +199,21 @@ export default function MerchantDashboardPage() {
               </div>
               <div className="rounded-lg border border-gray-200 bg-white p-4">
                 <p className="text-sm text-gray-600">Revenue this month</p>
-                <div className="mt-1 space-y-1">
-                  {statsLoading ? (
-                    <p className="text-2xl font-semibold">…</p>
-                  ) : statsError ? (
-                    <p className="text-2xl font-semibold">—</p>
-                  ) : revenueThisMonth.length === 0 ? (
-                    <p className="text-2xl font-semibold">0</p>
-                  ) : (
-                    revenueThisMonth.map((row) => <RevenueTokenRow key={row.token} row={row} />)
+                <div className="mt-1 flex items-center gap-2">
+                  <p className="text-2xl font-semibold">
+                    {statsLoading
+                      ? '…'
+                      : statsError || !revenueThisMonth
+                        ? '—'
+                        : `${revenueThisMonth.total.toString()} ${token?.symbol ?? ''}`}
+                  </p>
+                  {trend && (
+                    <span
+                      className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${trend.className}`}
+                      aria-label={`Week-over-week revenue trend: ${trend.label}`}
+                    >
+                      {trend.label}
+                    </span>
                   )}
                 </div>
               </div>
@@ -307,40 +316,10 @@ export default function MerchantDashboardPage() {
             />
           )}
 
-          {!plansLoading && !plansError && hasPlans && (
-            <ul className="space-y-3">
-              {plans.map((plan) => (
-                <li
-                  key={plan.id}
-                  className="flex flex-col gap-2 rounded-lg border border-gray-200 bg-white p-4 sm:flex-row sm:items-center sm:justify-between"
-                >
-                  <div>
-                    <p className="text-sm font-medium text-gray-900">Plan #{plan.id}</p>
-                    <p className="text-sm text-gray-600">
-                      {plan.amount} <PlanTokenSymbol token={plan.token} /> every {plan.interval}
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-4">
-                    <Link
-                      href={`/plans/${plan.id}`}
-                      className="text-sm font-medium text-blue-600 hover:text-blue-700"
-                    >
-                      View public page
-                    </Link>
-                    <button
-                      type="button"
-                      onClick={markShared}
-                      className="text-sm font-medium text-gray-600 hover:text-gray-900"
-                    >
-                      Copy link
-                    </button>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
+          {!plansLoading && !plansError && hasPlans && <MerchantPlansTable plans={plans ?? []} />}
         </section>
       </main>
+      )}
     </RequireWallet>
   );
 }
