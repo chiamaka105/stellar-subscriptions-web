@@ -24,11 +24,15 @@ const DEFAULT_CHARGES = 12;
 const MAX_PERIOD_DAYS = Math.floor(0xffff_ffff / 17_280);
 
 export function CreatePlanForm({ onCreated }: CreatePlanFormProps) {
+  const { network } = useWallet();
   const [token, setToken] = useState<TokenSelection>({
-    tokenId: nativeTokenId,
+    tokenId: nativeTokenId(network),
     info: null,
     error: null,
   });
+  useEffect(() => {
+    setToken({ tokenId: nativeTokenId(network), info: null, error: null });
+  }, [network]);
   const [amountInput, setAmountInput] = useState('');
   const [chargesInput, setChargesInput] = useState(String(DEFAULT_CHARGES));
   const [periodInput, setPeriodInput] = useState('30');
@@ -159,6 +163,7 @@ export function CreatePlanForm({ onCreated }: CreatePlanFormProps) {
     <form onSubmit={handleSubmit} className="flex flex-col gap-6">
       <div className="flex flex-col gap-2">
         <TokenSelect
+          network={network}
           value={token.tokenId}
           onChange={(selection) =>
             setToken({
