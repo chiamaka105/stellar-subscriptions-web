@@ -12,7 +12,6 @@ import { useToken } from '@/hooks/useToken';
 import { useMerchantStats } from '@/hooks/useMerchantStats';
 import { getTokenBalance } from '@/lib/contracts';
 import { MerchantChargedToday, MerchantRevenueChart } from '@/components/merchant/ChargedToday';
-import { MerchantPlansTable } from '@/components/merchant/MerchantPlansTable';
 
 const SHARE_FLAG_KEY = 'merchant:hasSharedPlanLink';
 
@@ -26,7 +25,7 @@ type ChecklistItem = {
 
 export default function MerchantDashboardPage() {
   const { address, connect, isConnecting } = useWallet();
-  const { data: plans, loading: plansLoading, error: plansError } = useMerchantPlans(address);
+  const { plans, isLoading: plansLoading, error: plansError } = useMerchantPlans(address);
   const { token } = useToken();
   const {
     dueCount,
@@ -70,7 +69,7 @@ export default function MerchantDashboardPage() {
     };
   }, [address, token]);
 
-  const hasPlans = (plans?.length ?? 0) > 0;
+  const hasPlans = plans.length > 0;
   const isFunded = balance !== null && balance > BigInt(0);
 
   const trend = useMemo(() => {
@@ -154,9 +153,8 @@ export default function MerchantDashboardPage() {
   const showChecklist = !hasPlans;
 
   return (
-    <RequireWallet purpose="manage your plans and see your merchant dashboard">
-      {() => (
-      <main className="mx-auto w-full max-w-4xl px-4 py-10">
+    <RequireWallet>
+      <div className="mx-auto w-full max-w-4xl px-4 py-10">
         <header className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h1 className="text-2xl font-semibold">Merchant dashboard</h1>
@@ -316,10 +314,40 @@ export default function MerchantDashboardPage() {
             />
           )}
 
-          {!plansLoading && !plansError && hasPlans && <MerchantPlansTable plans={plans ?? []} />}
+          {!plansLoading && !plansError && hasPlans && (
+            <ul className="space-y-3">
+              {plans.map((plan) => (
+                <li
+                  key={plan.id}
+                  className="flex flex-col gap-2 rounded-lg border border-gray-200 bg-white p-4 sm:flex-row sm:items-center sm:justify-between"
+                >
+                  <div>
+                    <p className="text-sm font-medium text-gray-900">Plan #{plan.id}</p>
+                    <p className="text-sm text-gray-600">
+                      {plan.amount} {token?.symbol ?? ''} every {plan.interval}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-4">
+                    <Link
+                      href={`/plans/${plan.id}`}
+                      className="text-sm font-medium text-blue-600 hover:text-blue-700"
+                    >
+                      View public page
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={markShared}
+                      className="text-sm font-medium text-gray-600 hover:text-gray-900"
+                    >
+                      Copy link
+                    </button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
-      </main>
-      )}
+      </div>
     </RequireWallet>
   );
 }
